@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   docker_publish:
-    runs-on: ubuntu-latest-m
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
