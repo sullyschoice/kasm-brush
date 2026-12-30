@@ -18,7 +18,8 @@ on:
       - '**'
 
   schedule:
-    - cron: "0 13 22 * *"
+    # A day after the COLMAP and LichtFeld Studio images, which this one copies from
+    - cron: "0 13 23 * *"
 
   workflow_dispatch:
 
@@ -63,6 +64,13 @@ jobs:
       IS_DEVELOP: ${{ github.ref == 'refs/heads/develop' }}
 
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+              /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost
+          sudo docker image prune -af
+          df -h /
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:

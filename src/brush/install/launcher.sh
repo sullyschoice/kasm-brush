@@ -7,5 +7,4 @@ if ! env -u DISPLAY -u WAYLAND_DISPLAY vulkaninfo --summary 2>/dev/null \
     LVP=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -1)
     [ -n "$LVP" ] && export VK_ICD_FILENAMES="$LVP"
 fi
-cd "$HOME"
 exec /opt/brush/brush_app "$@"

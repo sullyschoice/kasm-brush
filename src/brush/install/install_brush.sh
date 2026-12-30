@@ -43,7 +43,7 @@ cp "$(dirname "$0")/launcher.sh" /opt/brush/launcher.sh && chmod +x /opt/brush/l
 tar -xJf "$TMP/$ASSET" -C /opt/brush --strip-components=1
 rm -rf "$TMP"
 chmod +x /opt/brush/brush_app
-ln -sf /opt/brush/brush_app /usr/local/bin/brush
+ln -sf /opt/brush/launcher.sh /usr/local/bin/brush
 
 # NVIDIA Vulkan ICD: the NVIDIA container runtime mounts the driver libraries but not always the ICD json
 mkdir -p /usr/share/vulkan/icd.d
@@ -58,20 +58,6 @@ cat > /usr/share/vulkan/icd.d/nvidia_icd.json <<'JSON'
 }
 JSON
 fi
-
-# Desktop shortcut
-cat > /usr/share/applications/brush.desktop <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Brush
-Comment=3D reconstruction with Gaussian splatting
-Exec=/opt/brush/launcher.sh
-Icon=applications-graphics
-Terminal=false
-Categories=Graphics;3DGraphics;
-DESKTOP
-cp /usr/share/applications/brush.desktop $HOME/Desktop/brush.desktop
-chmod +x $HOME/Desktop/brush.desktop
 
 chown -R 1000:1000 /opt/brush
 apt-get clean

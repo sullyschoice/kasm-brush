@@ -1,0 +1,17 @@
+*.o
+*.a
+*.d
+*.dwarf
+*.pch
+*.gch
+.ninja*
+CMakeFiles
+__pycache__
+opt/LichtFeld-Studio/.git
+opt/LichtFeld-Studio/external
+opt/LichtFeld-Studio/build/_deps
+opt/LichtFeld-Studio/build/external
+opt/LichtFeld-Studio/build/vcpkg_installed/vcpkg
+opt/LichtFeld-Studio/build/vcpkg_installed/x64-linux/debug
+opt/LichtFeld-Studio/build/vcpkg_installed/x64-linux/include
+opt/LichtFeld-Studio/build/vcpkg_installed/x64-linux/share

@@ -1,0 +1,102 @@
+diff --git a/demo/examples.py b/demo/examples.py
+index 4984637..b5c78fa 100644
+--- a/demo/examples.py
++++ b/demo/examples.py
+@@ -57,7 +57,7 @@ def load_examples(root):
+                                images=[str(path.resolve()) for path in images],
+                                camera=str(camera.resolve()) if camera else None,
+                                sky=folder in ('street', 'rig'),
+-                               resolution=504 if folder in ('street', 'rig', 'aerial') else 756,
++                               resolution=504,  # Local change: 756 does not fit on a 12 GB GPU
+                                max_images={'object': 24, 'indoor': 24, 'pano': 24, 'street': 100, 'aerial': 100, 'rig': 150}[folder]))
+     return result
+ 
+diff --git a/demo/runtime.py b/demo/runtime.py
+index 1c13202..85e1f91 100644
+--- a/demo/runtime.py
++++ b/demo/runtime.py
+@@ -66,7 +66,7 @@ def ordered_images(files, minimum=1):
+ 
+ def uploaded_resolution(files):
+     """Default to 896 square without exceeding any uploaded image dimension."""
+-    width = height = 896
++    width = height = 504  # Local change: larger does not fit on a 12 GB GPU
+     for path in ordered_images(files, minimum=0):
+         with Image.open(path) as image:
+             width, height = min(width, image.width), min(height, image.height)
+@@ -204,6 +204,8 @@ class Pipeline:
+     def __init__(self, config_path=None, device='cuda', student=None, geometry=None, sky_path=None):
+         self.config_path = Path(config_path or ROOT / 'configs/inference.yaml')
+         self.device = device
++        # Local addition: keep only the active model on the GPU (for ~12 GB cards).
++        self.offload = os.environ.get('SPLATANYTHING_OFFLOAD') == '1' and str(device).startswith('cuda')
+         self.student_path, self.geometry_path = student, geometry
+         self._explicit_sky_path = sky_path or os.environ.get('SPLATANYTHING_SKY_CKPT')
+         self.sky_path = self._explicit_sky_path or str(ROOT / 'checkpoints/skyseg.onnx')
+@@ -230,10 +232,11 @@ class Pipeline:
+         # layout per request. A shared lock protects mode and renderer state.
+         model = GaussianWorldMirror(**OmegaConf.to_container(cfg.wrapper.model), enable_cond=True)
+         load_model_weights(model, cfg.wrapper.SplatAnything_pretrained)
+-        model.to(self.device).eval().requires_grad_(False)
++        resident = 'cpu' if self.offload else self.device
++        model.to(resident).eval().requires_grad_(False)
+         teacher = GeometryWorldMirror(enable_cond=True)
+         load_model_weights(teacher, cfg.wrapper.worldmirror2_pretrained)
+-        teacher.to(self.device).eval().requires_grad_(False)
++        teacher.to(resident).eval().requires_grad_(False)
+         self.model, self.teacher, self.config = model, teacher, cfg
+         gc.collect()
+ 
+@@ -303,12 +306,21 @@ class Pipeline:
+             self.model.gs_renderer.filter_sky_infer = options.sky
+             try:
+                 with torch.inference_mode():
++                    if self.offload:
++                        self.teacher.to(self.device)
+                     geometry = self.teacher(views, cond_flags=flags)
++                    if self.offload:
++                        self.teacher.to('cpu')
++                        torch.cuda.empty_cache()
++                        self.model.to(self.device)
+                     predictions = self.model(views, geometry, cond_flags=flags)
+                 result = to_cpu(predictions), to_cpu(views), paths
+                 del geometry, predictions, views
+                 return result
+             finally:
++                if self.offload:
++                    self.teacher.to('cpu')
++                    self.model.to('cpu')
+                 # Token/rotary caches are device-local and must not retain CUDA
+                 # allocations across a ZeroGPU reservation or a mode switch.
+                 for model in (self.model, self.teacher):
+diff --git a/demo/ui.py b/demo/ui.py
+index 2eb1867..c08deb0 100644
+--- a/demo/ui.py
++++ b/demo/ui.py
+@@ -37,7 +37,7 @@ def create_app(pipeline=None, output_root=None, examples_root=None,
+     default_images = default_example['images'] if default_example else []
+     default_mode = default_example['mode'] if default_example else RGB_MODE
+     default_camera = default_example['camera'] if default_example else None
+-    default_resolution = default_example['resolution'] if default_example else 896
++    default_resolution = default_example['resolution'] if default_example else 504
+     preview_cache = ROOT / '.cache/studio-previews'
+     allowed_examples = [str(example_root)] if examples else []
+     allowed_examples.append(str(preview_cache))
+@@ -78,7 +78,7 @@ def create_app(pipeline=None, output_root=None, examples_root=None,
+         if not path:
+             return (gr.update(value=None, visible=False),
+                     'One full 2:1 panorama. Camera poses are generated automatically.',
+-                    EMPTY_VIEWER, '', '', 0, 896, 896)
++                    EMPTY_VIEWER, '', '', 0, 504, 504)
+         try:
+             width, height = inspect_panorama(path)
+             cover = thumbnail(path, preview_cache, size=(1280, 1280))
+@@ -86,7 +86,7 @@ def create_app(pipeline=None, output_root=None, examples_root=None,
+             raise gr.Error(str(error)) from None
+         return (gr.update(value=cover, visible=True),
+                 f'**{width} × {height}** · 24 calibrated views · Pose-conditioned',
+-                EMPTY_VIEWER, '', 'Your panorama is ready to reconstruct.', 24, 756, 756)
++                EMPTY_VIEWER, '', 'Your panorama is ready to reconstruct.', 24, 504, 504)
+ 
+     def update_upload(files):
+         try:
