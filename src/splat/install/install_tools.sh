@@ -45,6 +45,7 @@ apt-get install -y --no-install-recommends \
         jq \
         libnotify-bin \
         nodejs \
+        nomacs \
         ripgrep \
         unzip \
         xdg-utils \

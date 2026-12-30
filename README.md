@@ -12,7 +12,7 @@ A Kasm workspace with the tools to make, train and edit Gaussian splats in one d
 | [InfiniSplat v3](https://github.com/zju3dv/InfiniSplat) | A splat straight from photos, video or a panorama, without training (NVIDIA) |
 | [SuperSplat](https://github.com/playcanvas/supersplat) | Cleaning up, editing and publishing splats, running locally in the browser |
 | [Claude Code](https://claude.com/product/claude-code) | Running the tools for you. Sign in with your own account |
-| Docker, Docker Compose, Google Chrome, VS Code, ffmpeg | |
+| Docker, Docker Compose, Google Chrome, VS Code, nomacs, ffmpeg | |
 
 Docker starts by itself. Everything else opens from its desktop icon.
 

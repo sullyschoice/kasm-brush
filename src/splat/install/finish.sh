@@ -27,13 +27,31 @@ shortcut infinisplat "InfiniSplat v3" "Make a splat from photos in about a minut
 shortcut claude-code "Claude Code" "Ask Claude to run the splatting tools" /opt/splat/scripts/claude_terminal.sh x
 sed -i 's#^Icon=.*#Icon=utilities-terminal#' /usr/share/applications/claude-code.desktop "$HOME/Desktop/claude-code.desktop"
 
-# Links Claude Code gives, such as sign-in, go to Chrome
+cp /usr/share/applications/org.nomacs.ImageLounge.desktop "$HOME/Desktop/"
+chmod +x "$HOME/Desktop/org.nomacs.ImageLounge.desktop"
+# No welcome window the first time nomacs opens
+mkdir -p "$HOME/.config/nomacs"
+cat > "$HOME/.config/nomacs/Image Lounge.conf" <<'NOMACS'
+[General]
+firstTime=false
+
+[AppSettings]
+firstTime.nomacs.3=false
+NOMACS
+
+# Links Claude Code gives, such as sign-in, go to Chrome, and images to nomacs
 mkdir -p "$HOME/.config"
 cat > "$HOME/.config/mimeapps.list" <<'MIME'
 [Default Applications]
 x-scheme-handler/http=google-chrome.desktop
 x-scheme-handler/https=google-chrome.desktop
 text/html=google-chrome.desktop
+image/png=org.nomacs.ImageLounge.desktop
+image/jpeg=org.nomacs.ImageLounge.desktop
+image/webp=org.nomacs.ImageLounge.desktop
+image/gif=org.nomacs.ImageLounge.desktop
+image/bmp=org.nomacs.ImageLounge.desktop
+image/tiff=org.nomacs.ImageLounge.desktop
 MIME
 
 # Only the NVIDIA driver's own library may be missing: Kasm adds it when the session gets a GPU
